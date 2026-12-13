@@ -73,7 +73,7 @@ label{display:block;font-weight:500;margin:10px 0 6px}
 <label for="cd">Or join with a room code</label>
 <div class="row"><input id="cd" maxlength="5" placeholder="ABCD" style="text-transform:uppercase;letter-spacing:.2em"><button class="sec" id="jn">Join</button></div>
 <p class="err" id="lerr"></p>
-<p class="note">No account or sign-in. One person creates a room and keeps the game open; friends open the same link and type the 4-letter code.</p>
+<p class="note">No account or sign-in. One person creates a room and keeps the game open. Friends open the invite link (or type the 4-letter code) and tap Join. Works on Wi-Fi and mobile data.</p>
 </div>
 <div class="panel">
 <h2>How it works</h2>
@@ -109,12 +109,13 @@ label{display:block;font-weight:500;margin:10px 0 6px}
 .ppl button{min-height:36px;padding:4px 10px;background:transparent;color:var(--mute);border:1px solid var(--line)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{min-height:40px;padding:6px 12px;font-weight:500;background:transparent;color:var(--ink);border:2px solid var(--line)}
+.chips.off{opacity:.4;pointer-events:none}
 .chips button[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:#1b1a33}
 .res{margin-top:14px;padding:14px;border-radius:14px;background:light-dark(#fff3d6,#2a2f7a);border:2px solid var(--sun)}
 </style>
 <section id="room" class="hide">
 <div class="panel">
-<div class="code"><span>Room</span><big id="rc"></big><button class="ghost" id="cp" style="margin-inline-start:auto">Copy code</button></div>
+<div class="code"><span>Room</span><big id="rc"></big><button class="ghost" id="cp" style="margin-inline-start:auto">Copy invite link</button></div>
 <div class="deal" id="card" role="button" tabindex="0" aria-live="polite">
 <svg aria-hidden="true"><rect width="100%" height="100%" fill="url(#z)"/></svg>
 <div id="cardIn"></div>
@@ -127,8 +128,10 @@ label{display:block;font-weight:500;margin:10px 0 6px}
 <div class="panel">
 <h2>Players <span id="pc" style="color:var(--mute);font-size:20px"></span></h2>
 <ul class="ppl" id="pl"></ul>
-<h3 style="font-size:20px;margin:20px 0 8px">Categories</h3>
-<div class="chips" id="cats"></div>
+<h3 style="font-size:20px;margin:20px 0 8px">Category</h3>
+<label for="rm" class="hide">Category mode</label><select id="rm"><option value="0">I pick the categories</option><option value="1">Surprise: random &amp; secret</option></select>
+<p class="note" id="rmn">Random picks a category each round and hides it from everyone until the reveal.</p>
+<div class="chips" id="cats" style="margin-top:12px"></div>
 <div class="row" style="margin-top:14px">
 <div><label for="ni">Imposters</label><select id="ni"><option value="1">1 imposter</option><option value="2">2 imposters</option></select></div>
 <div><label for="hn">Imposter hint</label><select id="hn"><option value="0">No hint</option><option value="1">Show category</option></select></div>
@@ -164,7 +167,7 @@ label{display:block;font-weight:500;margin:10px 0 6px}
 </div>
 </section>
 
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 {
 const W={
@@ -184,96 +187,113 @@ let myId=null;try{myId=sessionStorage.getItem("imp_id")}catch(e){}if(!myId){myId
 $("nm").value=store.get("imp_name")||"";
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const PRE="maghrib-imposter-v1-";
+const BASE="maghrib-imposter/v2/";
+const BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081/mqtt"];
 const setStat=(t,c)=>{$("stat").textContent=t;$("dot").className="dot "+(c||"")};
-setStat(window.Peer?"Ready. No account needed.":"Loading…","ok");
-const ICE={config:{iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"},{urls:"turn:eu-0.turn.peerjs.com:3478",username:"peerjs",credential:"peerjsp"},{urls:"turn:us-0.turn.peerjs.com:3478",username:"peerjs",credential:"peerjsp"}]}};
+setStat(window.mqtt?"Ready. No account needed.":"Couldn't load the game's connection library. Check your internet and reload.",window.mqtt?"ok":"bad");
 
-let peer=null,isHost=false,code=null,view=null,shown=false,hostConn=null;
-/* host state */
-let S=null;const conns={};
-
+let cli=null,isHost=false,code=null,view=null,shown=false,timers=[];
+let S=null;const seen={};
 function needName(){const n=$("nm").value.trim();if(!n){$("lerr").textContent="Type your name first.";$("nm").focus();return null}store.set("imp_name",n);return n}
 function newCode(){const a="ABCDEFGHJKMNPQRSTUVWXYZ";let s="";for(let i=0;i<4;i++)s+=rnd(a);return s}
 function busyBtns(on){$("mk").disabled=on;$("jn").disabled=on}
+const J=o=>JSON.stringify(o);
+const P=b=>{try{return JSON.parse(b.toString())}catch(e){return null}};
+/* connect to the first relay that answers; everyone tries them in the same order */
+function connect(){return new Promise((res,rej)=>{let i=0;
+const tryOne=()=>{if(i>=BROKERS.length){rej(new Error("no relay"));return}
+const c=mqtt.connect(BROKERS[i++],{clientId:"mi_"+myId.slice(0,10)+"_"+Math.random().toString(36).slice(2,6),connectTimeout:7000,reconnectPeriod:2000,clean:true,keepalive:20});
+let ok=false;const t=setTimeout(()=>{if(!ok){c.end(true);tryOne()}},8000);
+c.once("connect",()=>{ok=true;clearTimeout(t);res(c)});};
+tryOne()})}
+function pub(t,o,ret){if(cli)cli.publish(t,o==null?"":J(o),{qos:1,retain:!!ret})}
+function every(f,ms){timers.push(setInterval(f,ms))}
 
 /* ---------- HOST ---------- */
-function host(tries){
-const name=needName();if(!name)return;if(!window.Peer){$("lerr").textContent="Still loading, try again in a second.";return}
+async function host(){
+const name=needName();if(!name)return;if(!window.mqtt){$("lerr").textContent="Still loading, reload the page.";return}
 busyBtns(true);$("lerr").textContent="Creating room…";
-const c=newCode();const p=new Peer(PRE+c,ICE);
-p.on("open",()=>{peer=p;isHost=true;code=c;busyBtns(false);$("lerr").textContent="";
-S={round:0,cats:CATS.slice(),imps:1,hint:0,used:[],players:[{id:myId,name}],impIds:[],roster:[],starter:null,revealed:false,cat:"",word:""};
-enterRoom();pushAll()});
-p.on("connection",conn=>{conn.on("data",d=>hostMsg(conn,d));conn.on("close",()=>dropConn(conn));conn.on("error",()=>dropConn(conn))});
-p.on("error",e=>{if(e.type==="unavailable-id"&&(tries||0)<5){p.destroy();host((tries||0)+1);return}
-if(!code){busyBtns(false);$("lerr").textContent="Couldn't create a room ("+e.type+"). Check your internet and try again."}});
-p.on("disconnected",()=>{try{p.reconnect()}catch(e){}});
+try{cli=await connect()}catch(e){busyBtns(false);$("lerr").textContent="Couldn't reach the game server. Check your internet and try again.";return}
+code=newCode();isHost=true;const B=BASE+code;
+S={round:0,cats:CATS.slice(),rand:0,imps:1,hint:0,used:[],players:[{id:myId,name}],impIds:[],roster:[],starter:null,revealed:false,cat:"",word:""};
+cli.subscribe(B+"/in",{qos:1});
+cli.on("message",(t,m)=>{if(t===B+"/in"){const d=P(m);if(d)hostMsg(d)}});
+cli.on("connect",()=>{pub(B+"/live",{at:Date.now()},true);pushAll()});
+pub(B+"/live",{at:Date.now()},true);
+every(()=>pub(B+"/live",{at:Date.now()},true),10000);
+every(sweep,5000);
+busyBtns(false);$("lerr").textContent="";enterRoom();pushAll();
 }
-function dropConn(conn){for(const k in conns)if(conns[k]===conn){delete conns[k];S.players=S.players.filter(x=>x.id!==k);pushAll()}}
-function hostMsg(conn,d){
-if(!d||typeof d!=="object")return;
-if(d.t==="hello"){const id=String(d.id||"").slice(0,40),name=String(d.name||"Player").slice(0,18);if(!id)return;
-if(conns[id]&&conns[id]!==conn){try{conns[id].close()}catch(e){}}
-conns[id]=conn;const ex=S.players.find(x=>x.id===id);if(ex)ex.name=name;else S.players.push({id,name});pushAll();return}
-act(d);
+function hostMsg(d){
+const id=String(d.id||"").slice(0,40);if(!id||id===myId)return;
+if(d.t==="hello"||d.t==="ping"){const name=String(d.name||"Player").slice(0,18);seen[id]=Date.now();
+const ex=S.players.find(x=>x.id===id);if(ex){if(ex.name!==name){ex.name=name;pushAll()}else if(d.t==="hello")pushOne(id)}
+else if(!S.kicked||!S.kicked.includes(id)){S.players.push({id,name});pushAll()}return}
+if(S.players.some(x=>x.id===id)){seen[id]=Date.now();act(d)}
 }
+function sweep(){const now=Date.now(),before=S.players.length;
+S.players=S.players.filter(p=>p.id===myId||now-(seen[p.id]||0)<35000);if(S.players.length!==before)pushAll()}
 function act(d){
 if(d.t==="deal")deal();
 else if(d.t==="reveal"){if(S.round){S.revealed=true;pushAll()}}
 else if(d.t==="cats"&&Array.isArray(d.v)){const v=d.v.filter(c=>CATS.includes(c));if(v.length){S.cats=v;pushAll()}}
+else if(d.t==="rand"){S.rand=d.v?1:0;pushAll()}
 else if(d.t==="imps"){S.imps=d.v==2?2:1;pushAll()}
 else if(d.t==="hint"){S.hint=d.v?1:0;pushAll()}
-else if(d.t==="kick"&&d.v!==myId){const c=conns[d.v];if(c){try{c.send({t:"kicked"})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},300);delete conns[d.v]}S.players=S.players.filter(x=>x.id!==d.v);pushAll()}
+else if(d.t==="kick"&&d.v!==myId){S.players=S.players.filter(x=>x.id!==d.v);pub(BASE+code+"/p/"+d.v,{t:"kicked"},true);S.kicked=(S.kicked||[]).concat(d.v);pushAll()}
 }
 function deal(){
 const ids=S.players.map(p=>p.id),n=S.imps;
-if(ids.length<n+2){S.err=`Need at least ${n+2} players for ${n} imposter${n>1?"s":""}.`;pushAll();S.err="";return}
-let pool=[];S.cats.forEach(c=>W[c].forEach(w=>pool.push([c,w])));
-let fresh=pool.filter(p=>!S.used.includes(p[1]));if(!fresh.length){S.used=[];fresh=pool}
-const [cat,word]=rnd(fresh);
-Object.assign(S,{round:S.round+1,cat,word,impIds:shuffle(ids).slice(0,n),roster:ids,starter:rnd(ids),revealed:false});
+if(ids.length<n+2){S.err=`Need at least ${n+2} players for ${n} imposter${n>1?"s":""}. Waiting for friends to join.`;pushAll();S.err="";return}
+let cat,word;
+if(S.rand){cat=rnd(CATS);let f=W[cat].filter(w=>!S.used.includes(w));if(!f.length)f=W[cat];word=rnd(f)}
+else{let pool=[];S.cats.forEach(c=>W[c].forEach(w=>pool.push([c,w])));let fresh=pool.filter(p=>!S.used.includes(p[1]));if(!fresh.length){S.used=[];fresh=pool}[cat,word]=rnd(fresh)}
+Object.assign(S,{round:S.round+1,cat,word,impIds:shuffle(ids).slice(0,n),roster:ids,starter:rnd(ids),revealed:false,kicked:[]});
 S.used=S.used.concat(word).slice(-200);pushAll();
 }
 function viewFor(id){
 const inR=S.roster.includes(id),imp=S.impIds.includes(id),open=S.revealed;
-return{t:"state",code,players:S.players,cats:S.cats,imps:S.imps,hint:S.hint,round:S.round,starter:S.starter,revealed:S.revealed,err:S.err||"",
-inRound:inR,imp:inR&&imp,
-cat:(inR&&(!imp||S.hint))||open?S.cat:"",word:(inR&&!imp)||open?S.word:"",
-impIds:open?S.impIds:[]};
+const showCat=open||(inR&&(imp?S.hint:!S.rand));
+return{t:"state",code,players:S.players,cats:S.cats,rand:S.rand,imps:S.imps,hint:S.hint,round:S.round,starter:S.starter,revealed:S.revealed,err:S.err||"",
+inRound:inR,imp:inR&&imp,cat:showCat?S.cat:"",word:(inR&&!imp)||open?S.word:"",impIds:open?S.impIds:[]};
 }
-function pushAll(){for(const k in conns){try{conns[k].send(viewFor(k))}catch(e){}}got(viewFor(myId))}
+function pushOne(id){pub(BASE+code+"/p/"+id,viewFor(id),true)}
+function pushAll(){S.players.forEach(p=>{if(p.id!==myId)pushOne(p.id)});got(viewFor(myId))}
 
 /* ---------- GUEST ---------- */
-function join(){
+async function join(){
 const name=needName();if(!name)return;const c=$("cd").value.trim().toUpperCase();
 if(c.length!==4){$("lerr").textContent="Enter the 4-letter code.";return}
-if(!window.Peer){$("lerr").textContent="Still loading, try again in a second.";return}
+if(!window.mqtt){$("lerr").textContent="Still loading, reload the page.";return}
 busyBtns(true);$("lerr").textContent="Joining room "+c+"…";
-const p=new Peer(ICE);let done=false;
-const fail=m=>{if(done)return;done=true;busyBtns(false);$("lerr").textContent=m;try{p.destroy()}catch(e){}};
-const to=setTimeout(()=>fail("Couldn't reach room "+c+". Check the code, and that the host still has the game open."),15000);
-p.on("open",()=>{const conn=p.connect(PRE+c,{reliable:true});
-conn.on("open",()=>{clearTimeout(to);done=true;busyBtns(false);$("lerr").textContent="";peer=p;hostConn=conn;isHost=false;code=c;store.set("imp_room",c);conn.send({t:"hello",id:myId,name});enterRoom()});
-conn.on("data",d=>{if(d&&d.t==="state")got(d);else if(d&&d.t==="kicked"){lost("You were removed from the room.")}});
-conn.on("close",()=>{if(code)lost("Lost connection to the host. Rejoin with the code when they're back.")});
-});
-p.on("error",e=>{if(e.type==="peer-unavailable"){clearTimeout(to);fail("No room with code "+c+". Check it, or ask the host to keep the game open.")}else if(!code){clearTimeout(to);fail("Connection problem ("+e.type+"). Try again.")}});
+try{cli=await connect()}catch(e){busyBtns(false);$("lerr").textContent="Couldn't reach the game server. Check your internet and try again.";return}
+const B=BASE+c;let lastLive=0,entered=false;
+const to=setTimeout(()=>{if(!entered){busyBtns(false);$("lerr").textContent="No open room with code "+c+". Check the code, and that the host still has the game open.";try{cli.end(true)}catch(e){}cli=null}},9000);
+cli.on("message",(t,m)=>{const d=P(m);
+if(t===B+"/live"){if(d&&d.at){lastLive=Date.now();if(!entered){entered=true;clearTimeout(to);busyBtns(false);$("lerr").textContent="";code=c;isHost=false;enterRoom();hello()}}}
+else if(t===B+"/p/"+myId&&d){if(d.t==="kicked"){lost("You were removed from the room.")}else if(d.t==="state")got(d)}});
+cli.on("connect",()=>{if(entered)hello()});
+cli.subscribe([B+"/live",B+"/p/"+myId],{qos:1});
+const hello=()=>pub(B+"/in",{t:"hello",id:myId,name:store.get("imp_name")||name});
+every(()=>{if(code)pub(B+"/in",{t:"ping",id:myId,name:store.get("imp_name")||name})},8000);
+every(()=>{if(code&&Date.now()-lastLive>40000)lost("The host closed the game. Ask them to create a new room.")},5000);
 }
-function send(d){if(isHost)act(d);else if(hostConn&&hostConn.open)hostConn.send(d)}
+function send(d){if(isHost)act(d);else if(cli&&code)pub(BASE+code+"/in",Object.assign({id:myId},d))}
 function lost(m){leave();$("lerr").textContent=m}
 function leave(){
-code=null;view=null;try{peer&&peer.destroy()}catch(e){}peer=null;hostConn=null;isHost=false;S=null;for(const k in conns)delete conns[k];
-$("room").classList.add("hide");$("lobby").classList.remove("hide");$("lerr").textContent="";
+timers.forEach(clearInterval);timers=[];
+if(cli){try{if(isHost&&code){pub(BASE+code+"/live",null,true);S.players.forEach(p=>pub(BASE+code+"/p/"+p.id,null,true))}else if(code)pub(BASE+code+"/p/"+myId,null,true)}catch(e){}const c=cli;setTimeout(()=>{try{c.end()}catch(e){}},400)}
+cli=null;code=null;view=null;isHost=false;S=null;
+$("room").classList.add("hide");$("lobby").classList.remove("hide");$("lerr").textContent="";busyBtns(false);
 }
 function enterRoom(){$("rc").textContent=code;$("lobby").classList.add("hide");$("room").classList.remove("hide");$("hostNote").classList.toggle("hide",!isHost);window.scrollTo({top:$("room").offsetTop-80,behavior:"smooth"})}
 
-$("mk").onclick=()=>{$("lerr").textContent="";host(0)};
+$("mk").onclick=()=>{$("lerr").textContent="";host()};
 $("jn").onclick=()=>{$("lerr").textContent="";join()};
 $("cd").addEventListener("keydown",e=>{if(e.key==="Enter")join()});
 $("lv").onclick=leave;
 window.addEventListener("beforeunload",e=>{if(isHost&&code){e.preventDefault();e.returnValue=""}});
-$("cp").onclick=async()=>{try{await navigator.clipboard.writeText(code);$("cp").textContent="Copied"}catch(e){$("cp").textContent=code}setTimeout(()=>$("cp").textContent="Copy code",1500)};
+$("cp").onclick=async()=>{const l=location.origin+location.pathname+"#"+code;try{await navigator.clipboard.writeText(l);$("cp").textContent="Link copied"}catch(e){$("cp").textContent=code}setTimeout(()=>$("cp").textContent="Copy invite link",1800)};
 
 /* ---------- RENDER ---------- */
 function got(v){const prev=view&&view.round;view=v;if(v.round!==prev)shown=false;draw()}
@@ -283,13 +303,13 @@ const v=view;if(!v)return;
 $("pc").textContent="· "+v.players.length;
 $("pl").innerHTML=v.players.map(p=>`<li class="${p.id===myId?"me":""} ${v.impIds.includes(p.id)?"out":""}"><span>${esc(p.name)}${p.id===v.players[0].id?' <small style="color:var(--mute)">host</small>':""}</span>${p.id===myId||p.id===v.players[0].id?"":`<button data-k="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">Remove</button>`}</li>`).join("");
 $("cats").innerHTML=CATS.map(c=>`<button data-c="${esc(c)}" aria-pressed="${v.cats.includes(c)}">${esc(c)} · ${W[c].length}</button>`).join("");
-$("ni").value=String(v.imps);$("hn").value=String(v.hint);
+$("ni").value=String(v.imps);$("hn").value=String(v.hint);$("rm").value=String(v.rand||0);$("cats").classList.toggle("off",!!v.rand);
 const ci=$("cardIn"),card=$("card");card.classList.remove("imp");const r=v.round;
 if(!r)ci.innerHTML=`<div class="w">Ready?</div><div class="hint">When everyone has joined, tap Deal words.</div>`;
 else if(!v.inRound)ci.innerHTML=`<div class="w">Wait a sec</div><div class="hint">You joined mid-round. You'll be in the next deal.</div>`;
 else if(!shown)ci.innerHTML=`<div class="cat">Round ${r}</div><div class="w">Tap to see your card</div><div class="hint">Hide your screen from the others.</div>`;
 else if(v.imp){card.classList.add("imp");ci.innerHTML=`<div class="cat">Round ${r}</div><div class="w">You're the imposter</div><div class="hint">${v.cat?"Category: "+esc(v.cat)+". ":""}Blend in and guess the word. Tap to hide.</div>`}
-else ci.innerHTML=`<div class="cat">${esc(v.cat)} · round ${r}</div><div class="w">${esc(v.word)}</div><div class="hint">Tap to hide.</div>`;
+else ci.innerHTML=`<div class="cat">${v.cat?esc(v.cat)+" · ":"Secret category · "}round ${r}</div><div class="w">${esc(v.word)}</div><div class="hint">Tap to hide.</div>`;
 const res=$("res");
 if(r){res.classList.remove("hide");res.innerHTML=v.revealed?`<b>Imposter${v.impIds.length>1?"s":""}:</b> ${v.impIds.map(i=>esc(nameOf(i))).join(" & ")}<br><b>The word was:</b> ${esc(v.word)} <span class="note">(${esc(v.cat)})</span>`:`<b>${esc(nameOf(v.starter))}</b> gives the first clue. Then go clockwise.`}
 else res.classList.add("hide");
@@ -301,10 +321,11 @@ $("card").onclick=flip;$("card").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){
 $("cats").onclick=e=>{const b=e.target.closest("button[data-c]");if(!b||!view)return;const k=b.dataset.c;let c=view.cats.includes(k)?view.cats.filter(x=>x!==k):view.cats.concat(k);if(!c.length){$("rerr").textContent="Keep at least one category.";return}send({t:"cats",v:c})};
 $("ni").onchange=()=>send({t:"imps",v:+$("ni").value});
 $("hn").onchange=()=>send({t:"hint",v:+$("hn").value});
+$("rm").onchange=()=>send({t:"rand",v:+$("rm").value});
 $("pl").onclick=e=>{const b=e.target.closest("button[data-k]");if(b)send({t:"kick",v:b.dataset.k})};
 $("dl").onclick=()=>send({t:"deal"});
 $("rv").onclick=()=>send({t:"reveal"});
-const qc=(location.hash.match(/^#([A-Za-z]{4})$/)||[])[1];if(qc)$("cd").value=qc.toUpperCase();
+const qc=(location.hash.match(/^#([A-Za-z]{4})$/)||[])[1];if(qc){$("cd").value=qc.toUpperCase();$("lerr").textContent="Invite for room "+qc.toUpperCase()+": type your name and tap Join."}
 
 /* code mode: same inputs on every phone give the same round */
 let ornd=1;
