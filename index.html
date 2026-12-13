@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Imposter: Moroccan edition</title>
+<meta name="description" content="A multiplayer party word game where everyone in a room gets the same secret Moroccan word except the imposter, who must bluff. Players create or join a room with a short code, then one tap deals new words to every phone. Words cover Moroccan footballers, singers, films, TV shows, memes, food, cities and daily life. Styled with zellige tile patterns in Majorelle blue, terracotta and saffron; similar to Spyfall or Undercover.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf5ea,#0e1033);--ink:light-dark(#1b1a33,#f6efe1);--blue:#2b34b8;--deep:light-dark(#1d2387,#161a5c);--terra:#c8553d;--sun:#f2b134;--card:light-dark(#fff,#1b1f63);--line:light-dark(#e6dccb,#2c3180);--mute:light-dark(#6a6377,#b8b3cf)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Reem Kufi",Rubik,sans-serif;line-height:1.05;margin:0}
+button,input,select{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:0;padding:10px 18px;font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+input,select{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px;width:100%}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header.top{background:var(--deep);color:#fff}
+header.top .wrap{display:flex;align-items:center;gap:12px;min-height:56px;flex-wrap:wrap}
+header.top b{font-family:"Reem Kufi";font-size:20px;flex:1}
+.hero{position:relative;background:var(--blue);color:#fff;overflow:hidden}
+.hero svg.pat{position:absolute;inset:0;width:100%;height:100%;opacity:.22}
+.hero .wrap{position:relative;padding-block:36px 40px;display:grid;gap:14px}
+.hero h1{font-size:clamp(38px,7vw,64px)}
+.hero h1 span{color:var(--sun)}
+.hero p{margin:0;max-width:60ch;font-size:17px;color:#e8e6ff}
+</style>
+<header class="top"><div class="wrap"><b>The Imposter</b></div></header>
+<section class="hero">
+<svg class="pat" aria-hidden="true"><defs><pattern id="z" width="80" height="80" patternUnits="userSpaceOnUse"><g fill="none" stroke="#f2b134" stroke-width="2"><path d="M40 6 50 30 74 40 50 50 40 74 30 50 6 40 30 30Z"/><path d="M40 18 56 24 62 40 56 56 40 62 24 56 18 40 24 24Z" stroke="#fff"/><circle cx="40" cy="40" r="6" fill="#c8553d" stroke="none"/><path d="M0 0 12 12M80 0 68 12M0 80 12 68M80 80 68 68"/></g></pattern></defs><rect width="100%" height="100%" fill="url(#z)"/></svg>
+<div class="wrap">
+<h1>The Imposter <span>· Maghribi edition</span></h1>
+<p>Everyone gets the same secret word except the imposter. Take turns saying one clue, then vote out who's bluffing. Over 300 words from Moroccan football, music, cinema, TV, memes, food and daily life.</p>
+</div>
+</section>
+
+<style>
+main{padding-block:28px 40px}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 10px 30px rgb(0 0 0 / .08)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.panel h2{font-size:28px;margin-bottom:12px}
+label{display:block;font-weight:500;margin:10px 0 6px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 140px}
+.pri{background:var(--terra);color:#fff}
+.sec{background:var(--blue);color:#fff}
+.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.note{color:var(--mute);font-size:14px;margin:8px 0 0}
+.err{color:var(--terra);font-weight:700;min-height:1.4em;margin:8px 0 0}
+.status{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);margin-bottom:14px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--sun)}
+.dot.ok{background:#2fa36b}.dot.bad{background:var(--terra)}
+</style>
+<main class="wrap">
+<div class="status"><span class="dot" id="dot"></span><span id="stat">Loading…</span></div>
+
+<section id="lobby" class="grid2">
+<div class="panel">
+<h2>Play together</h2>
+<label for="nm">Your name</label>
+<input id="nm" maxlength="18" placeholder="e.g. Yassine" autocomplete="nickname">
+<div class="row" style="margin-top:16px"><button class="pri" id="mk">Create room</button></div>
+<label for="cd">Or join with a room code</label>
+<div class="row"><input id="cd" maxlength="5" placeholder="ABCD" style="text-transform:uppercase;letter-spacing:.2em"><button class="sec" id="jn">Join</button></div>
+<p class="err" id="lerr"></p>
+<p class="note">No account or sign-in. One person creates a room and keeps the game open; friends open the same link and type the 4-letter code.</p>
+</div>
+<div class="panel">
+<h2>How it works</h2>
+<ol style="margin:0;padding-inline-start:20px;display:grid;gap:8px">
+<li>Everyone opens the link and joins the same room.</li>
+<li>Anyone taps <b>Deal words</b>. Each phone shows a word, or <b>Imposter</b>.</li>
+<li>Go round the circle: everyone says one clue about the word.</li>
+<li>Discuss and vote. The imposter wins if they escape, or if they guess the word.</li>
+<li>Tap <b>Reveal</b> to show who it was, then deal again.</li>
+</ol>
+</div>
+</section>
+
+<style>
+#room{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px}
+@media(max-width:760px){#room{grid-template-columns:minmax(0,1fr)}}
+.code{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.code big{font-family:"Reem Kufi";font-size:44px;letter-spacing:.15em;color:var(--terra)}
+.deal{position:relative;border-radius:22px;min-height:280px;display:grid;place-items:center;text-align:center;padding:26px;color:#fff;background:var(--deep);overflow:hidden;cursor:pointer;user-select:none;border:4px solid var(--sun)}
+.deal svg{position:absolute;inset:0;width:100%;height:100%;opacity:.18;pointer-events:none}
+.deal>div{position:relative;display:grid;gap:10px}
+.deal .cat{font-size:15px;color:var(--sun);font-weight:700}
+.deal .w{font-family:"Reem Kufi";font-size:clamp(32px,7vw,52px);line-height:1.1;overflow-wrap:anywhere}
+.deal.imp{background:var(--terra)}
+.deal .hint{font-size:14px;color:#e8e6ff}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.acts button{flex:1 1 150px}
+.ppl{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.ppl li{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:light-dark(#f6efe1,#232873)}
+.ppl li span{flex:1;overflow-wrap:anywhere}
+.ppl li.me span::after{content:" (you)";color:var(--mute);font-size:14px}
+.ppl li.out{outline:3px solid var(--terra)}
+.ppl button{min-height:36px;padding:4px 10px;background:transparent;color:var(--mute);border:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:40px;padding:6px 12px;font-weight:500;background:transparent;color:var(--ink);border:2px solid var(--line)}
+.chips button[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:#1b1a33}
+.res{margin-top:14px;padding:14px;border-radius:14px;background:light-dark(#fff3d6,#2a2f7a);border:2px solid var(--sun)}
+</style>
+<section id="room" class="hide">
+<div class="panel">
+<div class="code"><span>Room</span><big id="rc"></big><button class="ghost" id="cp" style="margin-inline-start:auto">Copy code</button></div>
+<div class="deal" id="card" role="button" tabindex="0" aria-live="polite">
+<svg aria-hidden="true"><rect width="100%" height="100%" fill="url(#z)"/></svg>
+<div id="cardIn"></div>
+</div>
+<div class="acts"><button class="pri" id="dl">Deal words</button><button class="sec" id="rv">Reveal imposter</button></div>
+<div id="res" class="res hide" aria-live="polite"></div>
+<p class="err" id="rerr"></p>
+<p class="note hide" id="hostNote">You're the host: keep this page open. If you close it, the room ends.</p>
+</div>
+<div class="panel">
+<h2>Players <span id="pc" style="color:var(--mute);font-size:20px"></span></h2>
+<ul class="ppl" id="pl"></ul>
+<h3 style="font-size:20px;margin:20px 0 8px">Categories</h3>
+<div class="chips" id="cats"></div>
+<div class="row" style="margin-top:14px">
+<div><label for="ni">Imposters</label><select id="ni"><option value="1">1 imposter</option><option value="2">2 imposters</option></select></div>
+<div><label for="hn">Imposter hint</label><select id="hn"><option value="0">No hint</option><option value="1">Show category</option></select></div>
+</div>
+<div class="row" style="margin-top:18px"><button class="ghost" id="lv">Leave room</button></div>
+</div>
+</section>
+</main>
+
+<style>
+.off{background:var(--terra);color:#fff;padding-block:34px}
+.off h2{font-size:32px}
+.off p{max-width:70ch;color:#fde9e2}
+.off .panel{background:var(--card);color:var(--ink);margin-top:16px}
+.off .g4{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px}
+#ores{margin-top:16px}
+</style>
+<section class="off">
+<div class="wrap">
+<h2>Bad connection? Use code mode</h2>
+<p>Works even if the phones can't connect to each other. Everyone types the same room word, number of players and round, plus their own seat number around the circle. Every phone then works out the same round on its own.</p>
+<div class="panel">
+<div class="g4">
+<div><label for="oc">Room word</label><input id="oc" placeholder="e.g. tajine7"></div>
+<div><label for="on">Players</label><input id="on" type="number" min="3" max="20" value="5" inputmode="numeric"></div>
+<div><label for="os">My seat</label><input id="os" type="number" min="1" max="20" value="1" inputmode="numeric"></div>
+<div><label for="oi">Imposters</label><select id="oi"><option>1</option><option>2</option></select></div>
+</div>
+<div class="row" style="margin-top:14px"><button class="ghost" id="op">◀ Round</button><b id="or" style="text-align:center;flex:0 0 auto">Round 1</b><button class="ghost" id="ox">Round ▶</button><button class="pri" id="og">Show my card</button></div>
+<div id="ores" class="deal hide" role="button" tabindex="0"><svg aria-hidden="true"><rect width="100%" height="100%" fill="url(#z)"/></svg><div id="oIn"></div></div>
+<p class="note">Seat 1 speaks first. After the vote, the imposter shows their phone, then everyone moves to the next round together.</p>
+</div>
+</div>
+</section>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const W={
+"Football":["Achraf Hakimi","Yassine Bounou","Hakim Ziyech","Sofyan Amrabat","Youssef En-Nesyri","Walid Regragui","Noussair Mazraoui","Azzedine Ounahi","Brahim Díaz","Romain Saïss","Bilal El Khannouss","Eliesse Ben Seghir","Abde Ezzalzouli","Selim Amallah","Badou Zaki","Mustapha Hadji","Noureddine Naybet","Marouane Chamakh","Mehdi Benatia","Younès Belhanda","Nordin Amrabat","Raja Casablanca","Wydad AC","AS FAR","RS Berkane","Derby of Casablanca","Atlas Lions","World Cup 2022 semi-final","Stade Mohammed V","Grand Stade de Tanger","AFCON in Morocco","Hicham El Guerrouj","Nawal El Moutawakel","Saïd Aouita","Soufiane El Bakkali","Badr Hari"],
+"Music":["Saad Lamjarred","Hatim Ammor","Douzi","Asmaa Lmnawar","Dounia Batma","Samira Saïd","Najat Aatabou","Abdelwahab Doukkali","Abdelhadi Belkhayat","Naïma Samih","Nass El Ghiwane","Jil Jilala","Lemchaheb","Abdelaziz Stati","Zina Daoudia","Hamid El Kasri","Mahmoud Guinia","ElGrandeToto","Don Bigg","Dizzy Dros","Muslim","Inkonnu","7liwa","Manal","Ahmed Soultan","RedOne","French Montana","Lartiste","Fnaïre","Hoba Hoba Spirit","Hatim Idar","Ibtissam Tiskat","Chaabi","Gnawa","Dakka Marrakchia","Ahwach","Ahidous","Malhoun","Andalusian music","Mawazine festival","Gnaoua Festival Essaouira"],
+"Cinema & TV":["Ali Zaoua","Casanegra","Zéro","Marock","Horses of God","Adam","The Blue Caftan","Casablanca Beats","Road to Kabul","Razzia","Mille mois","Nabil Ayouch","Maryam Touzani","Faouzi Bensaïdi","Hicham Lasri","Leila Marrakchi","Saïd Taghmaoui","Jamel Debbouze","Gad Elmaleh","Hassan El Fad","Rachid El Ouali","Mohamed Bastaoui","Aziz Dadas","Saïd Naciri","Abdelkader Secteur","Lalla Fatima","Kabbour w Lahbib","Bnat Lalla Mennana","L'Couple","Sir Hta Tji","Rbib","Hdidane","Lalla Laaroussa","Studio 2M","2M","Al Aoula","Ramadan sitcom","Atlas Studios Ouarzazate","Marrakech Film Festival"],
+"Memes & sayings":["Dirou Niya","Sir Sir Sir","Siuu à la marocaine","Bouzebal","Hshouma","Tbarkellah 3lik","Wa safi","Lhamdoulillah 3la slama","Inchallah ghadi","Mchiti fiha","Khlass","Bsahtek","Zwin bezaf","Wa fin a sahbi","Mabrouk","Lmhim","Daba nchoufou","Fhamti wla la","Ghir b chwiya","Sbe3 lmonde","Moul lhanout","Moul taxi","Bnadem","Lalla w sidi","Ana ghadi n9tel rassi","Dima Maghrib","Sidi Bounou","Regragui's hug","Bounou's penalty saves","Pass dyal 3am","Tajine dyal mama","Ftour dyal Ramadan","Sbah lkhir"],
+"Food":["Tajine","Couscous","Pastilla","Harira","Rfissa","Tanjia","Msemen","Baghrir","Harcha","Sellou","Chebakia","Briouat","Atay b na3na3","Bissara","Zaalouk","Kaab Ghzal","Ghriba","Maakouda","Babbouche","Sfenj","Amlou","Mechoui","Kefta","Loubia","Seffa","Mrouzia","Khlii","Batbout","Taktouka","Lben","Raïbi Jamila","Merendina","Sidi Ali","Oulmès","Hawaï","Pom's","Henry's","Jaouda","Dattes Medjoul","Argan oil"],
+"Places":["Marrakech","Fès","Chefchaouen","Essaouira","Merzouga","Jemaa el-Fna","Hassan II Mosque","Majorelle Garden","Ifrane","Tanger","Agadir","Ouarzazate","Aït Benhaddou","Volubilis","Rabat","Casablanca","Meknès","Asilah","Akchour","Oukaïmeden","Taghazout","Toubkal","Imlil","Tétouan","Oujda","Al Hoceima","Saïdia","Kasbah des Oudayas","Bab Boujloud","Hassan Tower","Médina de Fès","Erg Chebbi","Gorges du Todra","Cascades d'Ouzoud","Corniche Ain Diab","Cap Spartel","Grottes d'Hercule"],
+"Daily life":["Djellaba","Babouche","Caftan","Takchita","Hammam","Darbouka","Henna","Petit taxi","Grand taxi","Souk","Riad","Derb","Moussem","Tbourida","Bendir","Qraqeb","Zellige","Tarbouche","Berrad","Neggafa","Amariya","Zerbia","Gssaa","Tagine pot","Marjane","Hanout","Inwi","Maroc Telecom","Al Boraq","Royal Air Maroc","Tramway Casablanca","Dirham","Bac","Ftour","Shour","Eid lkbir sheep","Lalla","Hajj","Tbib dial l7ouma","Café terrasse","Darija","Tifinagh"]
+};
+const CATS=Object.keys(W);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let myId=store.get("imp_id");if(!myId){myId=Math.random().toString(36).slice(2,10)+Date.now().toString(36);store.set("imp_id",myId)}
+$("nm").value=store.get("imp_name")||"";
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const PRE="maghrib-imposter-v1-";
+const setStat=(t,c)=>{$("stat").textContent=t;$("dot").className="dot "+(c||"")};
+setStat(window.Peer?"Ready. No account needed.":"Loading…","ok");
+const ICE={config:{iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"},{urls:"turn:eu-0.turn.peerjs.com:3478",username:"peerjs",credential:"peerjsp"},{urls:"turn:us-0.turn.peerjs.com:3478",username:"peerjs",credential:"peerjsp"}]}};
+
+let peer=null,isHost=false,code=null,view=null,shown=false,hostConn=null;
+/* host state */
+let S=null;const conns={};
+
+function needName(){const n=$("nm").value.trim();if(!n){$("lerr").textContent="Type your name first.";$("nm").focus();return null}store.set("imp_name",n);return n}
+function newCode(){const a="ABCDEFGHJKMNPQRSTUVWXYZ";let s="";for(let i=0;i<4;i++)s+=rnd(a);return s}
+function busyBtns(on){$("mk").disabled=on;$("jn").disabled=on}
+
+/* ---------- HOST ---------- */
+function host(tries){
+const name=needName();if(!name)return;if(!window.Peer){$("lerr").textContent="Still loading, try again in a second.";return}
+busyBtns(true);$("lerr").textContent="Creating room…";
+const c=newCode();const p=new Peer(PRE+c,ICE);
+p.on("open",()=>{peer=p;isHost=true;code=c;busyBtns(false);$("lerr").textContent="";
+S={round:0,cats:CATS.slice(),imps:1,hint:0,used:[],players:[{id:myId,name}],impIds:[],roster:[],starter:null,revealed:false,cat:"",word:""};
+enterRoom();pushAll()});
+p.on("connection",conn=>{conn.on("data",d=>hostMsg(conn,d));conn.on("close",()=>dropConn(conn));conn.on("error",()=>dropConn(conn))});
+p.on("error",e=>{if(e.type==="unavailable-id"&&(tries||0)<5){p.destroy();host((tries||0)+1);return}
+if(!code){busyBtns(false);$("lerr").textContent="Couldn't create a room ("+e.type+"). Check your internet and try again."}});
+p.on("disconnected",()=>{try{p.reconnect()}catch(e){}});
+}
+function dropConn(conn){for(const k in conns)if(conns[k]===conn){delete conns[k];S.players=S.players.filter(x=>x.id!==k);pushAll()}}
+function hostMsg(conn,d){
+if(!d||typeof d!=="object")return;
+if(d.t==="hello"){const id=String(d.id||"").slice(0,40),name=String(d.name||"Player").slice(0,18);if(!id)return;
+if(conns[id]&&conns[id]!==conn){try{conns[id].close()}catch(e){}}
+conns[id]=conn;const ex=S.players.find(x=>x.id===id);if(ex)ex.name=name;else S.players.push({id,name});pushAll();return}
+act(d);
+}
+function act(d){
+if(d.t==="deal")deal();
+else if(d.t==="reveal"){if(S.round){S.revealed=true;pushAll()}}
+else if(d.t==="cats"&&Array.isArray(d.v)){const v=d.v.filter(c=>CATS.includes(c));if(v.length){S.cats=v;pushAll()}}
+else if(d.t==="imps"){S.imps=d.v==2?2:1;pushAll()}
+else if(d.t==="hint"){S.hint=d.v?1:0;pushAll()}
+else if(d.t==="kick"&&d.v!==myId){const c=conns[d.v];if(c){try{c.send({t:"kicked"})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},300);delete conns[d.v]}S.players=S.players.filter(x=>x.id!==d.v);pushAll()}
+}
+function deal(){
+const ids=S.players.map(p=>p.id),n=S.imps;
+if(ids.length<n+2){S.err=`Need at least ${n+2} players for ${n} imposter${n>1?"s":""}.`;pushAll();S.err="";return}
+let pool=[];S.cats.forEach(c=>W[c].forEach(w=>pool.push([c,w])));
+let fresh=pool.filter(p=>!S.used.includes(p[1]));if(!fresh.length){S.used=[];fresh=pool}
+const [cat,word]=rnd(fresh);
+Object.assign(S,{round:S.round+1,cat,word,impIds:shuffle(ids).slice(0,n),roster:ids,starter:rnd(ids),revealed:false});
+S.used=S.used.concat(word).slice(-200);pushAll();
+}
+function viewFor(id){
+const inR=S.roster.includes(id),imp=S.impIds.includes(id),open=S.revealed;
+return{t:"state",code,players:S.players,cats:S.cats,imps:S.imps,hint:S.hint,round:S.round,starter:S.starter,revealed:S.revealed,err:S.err||"",
+inRound:inR,imp:inR&&imp,
+cat:(inR&&(!imp||S.hint))||open?S.cat:"",word:(inR&&!imp)||open?S.word:"",
+impIds:open?S.impIds:[]};
+}
+function pushAll(){for(const k in conns){try{conns[k].send(viewFor(k))}catch(e){}}got(viewFor(myId))}
+
+/* ---------- GUEST ---------- */
+function join(){
+const name=needName();if(!name)return;const c=$("cd").value.trim().toUpperCase();
+if(c.length!==4){$("lerr").textContent="Enter the 4-letter code.";return}
+if(!window.Peer){$("lerr").textContent="Still loading, try again in a second.";return}
+busyBtns(true);$("lerr").textContent="Joining room "+c+"…";
+const p=new Peer(ICE);let done=false;
+const fail=m=>{if(done)return;done=true;busyBtns(false);$("lerr").textContent=m;try{p.destroy()}catch(e){}};
+const to=setTimeout(()=>fail("Couldn't reach room "+c+". Check the code, and that the host still has the game open."),15000);
+p.on("open",()=>{const conn=p.connect(PRE+c,{reliable:true});
+conn.on("open",()=>{clearTimeout(to);done=true;busyBtns(false);$("lerr").textContent="";peer=p;hostConn=conn;isHost=false;code=c;store.set("imp_room",c);conn.send({t:"hello",id:myId,name});enterRoom()});
+conn.on("data",d=>{if(d&&d.t==="state")got(d);else if(d&&d.t==="kicked"){lost("You were removed from the room.")}});
+conn.on("close",()=>{if(code)lost("Lost connection to the host. Rejoin with the code when they're back.")});
+});
+p.on("error",e=>{if(e.type==="peer-unavailable"){clearTimeout(to);fail("No room with code "+c+". Check it, or ask the host to keep the game open.")}else if(!code){clearTimeout(to);fail("Connection problem ("+e.type+"). Try again.")}});
+}
+function send(d){if(isHost)act(d);else if(hostConn&&hostConn.open)hostConn.send(d)}
+function lost(m){leave();$("lerr").textContent=m}
+function leave(){
+code=null;view=null;try{peer&&peer.destroy()}catch(e){}peer=null;hostConn=null;isHost=false;S=null;for(const k in conns)delete conns[k];
+$("room").classList.add("hide");$("lobby").classList.remove("hide");$("lerr").textContent="";
+}
+function enterRoom(){$("rc").textContent=code;$("lobby").classList.add("hide");$("room").classList.remove("hide");$("hostNote").classList.toggle("hide",!isHost);window.scrollTo({top:$("room").offsetTop-80,behavior:"smooth"})}
+
+$("mk").onclick=()=>{$("lerr").textContent="";host(0)};
+$("jn").onclick=()=>{$("lerr").textContent="";join()};
+$("cd").addEventListener("keydown",e=>{if(e.key==="Enter")join()});
+$("lv").onclick=leave;
+window.addEventListener("beforeunload",e=>{if(isHost&&code){e.preventDefault();e.returnValue=""}});
+$("cp").onclick=async()=>{try{await navigator.clipboard.writeText(code);$("cp").textContent="Copied"}catch(e){$("cp").textContent=code}setTimeout(()=>$("cp").textContent="Copy code",1500)};
+
+/* ---------- RENDER ---------- */
+function got(v){const prev=view&&view.round;view=v;if(v.round!==prev)shown=false;draw()}
+function nameOf(id){const p=view.players.find(p=>p.id===id);return p?p.name:"(left)"}
+function draw(){
+const v=view;if(!v)return;
+$("pc").textContent="· "+v.players.length;
+$("pl").innerHTML=v.players.map(p=>`<li class="${p.id===myId?"me":""} ${v.impIds.includes(p.id)?"out":""}"><span>${esc(p.name)}${p.id===v.players[0].id?' <small style="color:var(--mute)">host</small>':""}</span>${p.id===myId||p.id===v.players[0].id?"":`<button data-k="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">Remove</button>`}</li>`).join("");
+$("cats").innerHTML=CATS.map(c=>`<button data-c="${esc(c)}" aria-pressed="${v.cats.includes(c)}">${esc(c)} · ${W[c].length}</button>`).join("");
+$("ni").value=String(v.imps);$("hn").value=String(v.hint);
+const ci=$("cardIn"),card=$("card");card.classList.remove("imp");const r=v.round;
+if(!r)ci.innerHTML=`<div class="w">Ready?</div><div class="hint">When everyone has joined, tap Deal words.</div>`;
+else if(!v.inRound)ci.innerHTML=`<div class="w">Wait a sec</div><div class="hint">You joined mid-round. You'll be in the next deal.</div>`;
+else if(!shown)ci.innerHTML=`<div class="cat">Round ${r}</div><div class="w">Tap to see your card</div><div class="hint">Hide your screen from the others.</div>`;
+else if(v.imp){card.classList.add("imp");ci.innerHTML=`<div class="cat">Round ${r}</div><div class="w">You're the imposter</div><div class="hint">${v.cat?"Category: "+esc(v.cat)+". ":""}Blend in and guess the word. Tap to hide.</div>`}
+else ci.innerHTML=`<div class="cat">${esc(v.cat)} · round ${r}</div><div class="w">${esc(v.word)}</div><div class="hint">Tap to hide.</div>`;
+const res=$("res");
+if(r){res.classList.remove("hide");res.innerHTML=v.revealed?`<b>Imposter${v.impIds.length>1?"s":""}:</b> ${v.impIds.map(i=>esc(nameOf(i))).join(" & ")}<br><b>The word was:</b> ${esc(v.word)} <span class="note">(${esc(v.cat)})</span>`:`<b>${esc(nameOf(v.starter))}</b> gives the first clue. Then go clockwise.`}
+else res.classList.add("hide");
+$("rerr").textContent=v.err||"";
+$("rv").disabled=!r||v.revealed;$("rv").style.opacity=$("rv").disabled?.5:1;
+}
+const flip=()=>{if(view&&view.round&&view.inRound){shown=!shown;draw()}};
+$("card").onclick=flip;$("card").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();flip()}};
+$("cats").onclick=e=>{const b=e.target.closest("button[data-c]");if(!b||!view)return;const k=b.dataset.c;let c=view.cats.includes(k)?view.cats.filter(x=>x!==k):view.cats.concat(k);if(!c.length){$("rerr").textContent="Keep at least one category.";return}send({t:"cats",v:c})};
+$("ni").onchange=()=>send({t:"imps",v:+$("ni").value});
+$("hn").onchange=()=>send({t:"hint",v:+$("hn").value});
+$("pl").onclick=e=>{const b=e.target.closest("button[data-k]");if(b)send({t:"kick",v:b.dataset.k})};
+$("dl").onclick=()=>send({t:"deal"});
+$("rv").onclick=()=>send({t:"reveal"});
+const qc=(location.hash.match(/^#([A-Za-z]{4})$/)||[])[1];if(qc)$("cd").value=qc.toUpperCase();
+
+/* code mode: same inputs on every phone give the same round */
+let ornd=1;
+function h(s){let a=0x9e3779b9;for(let i=0;i<s.length;i++){a=Math.imul(a^s.charCodeAt(i),2654435761);a^=a>>>15}return a>>>0}
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const all=[];CATS.forEach(c=>W[c].forEach(w=>all.push([c,w])));
+let oshow=false;
+function odraw(){
+$("or").textContent="Round "+ornd;const box=$("ores"),ins=$("oIn");
+const c=$("oc").value.trim().toLowerCase(),n=Math.max(3,Math.min(20,+$("on").value||0)),s=+$("os").value||0,k=+$("oi").value;
+if(!oshow){box.classList.add("hide");return}
+box.classList.remove("hide","imp");
+if(!c){ins.innerHTML=`<div class="w">Type a room word</div>`;return}
+if(s<1||s>n){ins.innerHTML=`<div class="w">Seat must be 1 to ${n}</div>`;return}
+const r=rng(h(c+"|"+n+"|"+k+"|"+ornd));const [cat,word]=all[Math.floor(r()*all.length)];
+const seats=[];for(let i=1;i<=n;i++)seats.push(i);for(let i=n-1;i>0;i--){const j=Math.floor(r()*(i+1));[seats[i],seats[j]]=[seats[j],seats[i]]}
+if(seats.slice(0,k).includes(s)){box.classList.add("imp");ins.innerHTML=`<div class="cat">Round ${ornd} · seat ${s}</div><div class="w">You're the imposter</div><div class="hint">Tap to hide.</div>`}
+else ins.innerHTML=`<div class="cat">${esc(cat)} · round ${ornd} · seat ${s}</div><div class="w">${esc(word)}</div><div class="hint">Tap to hide.</div>`;
+}
+$("og").onclick=()=>{oshow=true;odraw()};
+$("ores").onclick=()=>{oshow=false;odraw()};
+$("op").onclick=()=>{if(ornd>1)ornd--;oshow=false;odraw()};
+$("ox").onclick=()=>{ornd++;oshow=false;odraw()};
+["oc","on","os","oi"].forEach(i=>$(i).addEventListener("input",()=>{oshow=false;odraw()}));
+}
+</script>
+</body>
+</html>
