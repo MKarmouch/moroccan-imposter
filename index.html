@@ -40,7 +40,7 @@ header.top b{font-family:"Reem Kufi";font-size:20px;flex:1}
 <svg class="pat" aria-hidden="true"><defs><pattern id="z" width="80" height="80" patternUnits="userSpaceOnUse"><g fill="none" stroke="#f2b134" stroke-width="2"><path d="M40 6 50 30 74 40 50 50 40 74 30 50 6 40 30 30Z"/><path d="M40 18 56 24 62 40 56 56 40 62 24 56 18 40 24 24Z" stroke="#fff"/><circle cx="40" cy="40" r="6" fill="#c8553d" stroke="none"/><path d="M0 0 12 12M80 0 68 12M0 80 12 68M80 80 68 68"/></g></pattern></defs><rect width="100%" height="100%" fill="url(#z)"/></svg>
 <div class="wrap">
 <h1>The Imposter <span>· Maghribi edition</span></h1>
-<p>Everyone gets the same secret word except the imposter. Take turns saying one clue, then vote out who's bluffing. Over 300 words from Moroccan football, music, cinema, TV, memes, food and daily life.</p>
+<p>Everyone gets the same secret word except the imposter. Take turns saying one clue, then vote out who's bluffing. Over 260 words from Moroccan football, music, cinema, TV, memes, food and daily life.</p>
 </div>
 </section>
 
@@ -180,7 +180,7 @@ const CATS=Object.keys(W);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-let myId=store.get("imp_id");if(!myId){myId=Math.random().toString(36).slice(2,10)+Date.now().toString(36);store.set("imp_id",myId)}
+let myId=null;try{myId=sessionStorage.getItem("imp_id")}catch(e){}if(!myId){myId=Math.random().toString(36).slice(2,10)+Date.now().toString(36);try{sessionStorage.setItem("imp_id",myId)}catch(e){}}
 $("nm").value=store.get("imp_name")||"";
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
