@@ -10,8 +10,8 @@
 :root{color-scheme:light dark;--bg:light-dark(#faf7f2,#121212);--ink:light-dark(#1c1c1c,#f2f2f2);--mute:light-dark(#777,#999);--line:light-dark(#e5e0d8,#2c2c2c);--box:light-dark(#fff,#1d1d1d);--red:#c8553d;--green:#1f7a52}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif}
-main{max-width:440px;margin:0 auto;padding:28px 18px 48px}
-h1{font:700 34px/1.1 "Reem Kufi",Rubik,sans-serif;margin:0 0 4px;text-align:center}
+main{max-width:420px;margin:0 auto;padding:40px 18px}
+h1{font:700 34px/1.1 "Reem Kufi",Rubik,sans-serif;margin:0 0 28px;text-align:center}
 h1 span{color:var(--red)}
 .sub{text-align:center;color:var(--mute);margin:0 0 28px}
 input,select,button{font:inherit;font-size:16px;width:100%;min-height:50px;border-radius:12px}
@@ -26,10 +26,13 @@ button:disabled{opacity:.45;cursor:default}
 .err{color:var(--red);font-weight:500;min-height:1.5em;margin:10px 0 0;text-align:center}
 .note{color:var(--mute);font-size:14px;margin:8px 0 0;text-align:center}
 .hide{display:none!important}
+.code{text-align:center;margin:0;color:var(--mute)}.code b{color:var(--ink);font-size:22px;letter-spacing:.15em;margin-inline-start:6px}
+button.link{background:none;color:var(--mute);font-weight:500;min-height:40px}
+#cd::placeholder{text-transform:none}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
 .top b{font:700 28px "Reem Kufi",Rubik;letter-spacing:.12em}
 .top button{width:auto;min-height:40px;padding:0 14px;font-size:14px}
-.deal{border-radius:18px;min-height:230px;display:grid;place-items:center;text-align:center;padding:24px;background:var(--green);color:#fff;cursor:pointer;user-select:none}
+.deal{border-radius:18px;min-height:260px;display:grid;place-items:center;text-align:center;padding:24px;background:var(--green);color:#fff;cursor:pointer;user-select:none}
 .deal.imp{background:var(--red)}
 .deal>div{display:grid;gap:8px}
 .deal .cat{font-size:14px;opacity:.85}
@@ -56,40 +59,23 @@ label{display:block;font-size:14px;color:var(--mute);margin:12px 0 6px}
 <body>
 <main>
 <h1>The <span>Imposter</span></h1>
-<p class="sub">Moroccan edition</p>
+
 
 <section id="lobby" class="stack">
 <input id="nm" maxlength="18" placeholder="Your name" autocomplete="nickname" aria-label="Your name">
-<button id="mk">Create room</button>
-<p class="or">or join a friend</p>
-<div class="row"><input id="cd" maxlength="4" placeholder="Code" aria-label="Room code" style="text-transform:uppercase;letter-spacing:.2em;text-align:center"><button class="alt" id="jn">Join</button></div>
+<input id="cd" maxlength="4" placeholder="Room code (leave empty to create)" aria-label="Room code" style="text-transform:uppercase">
+<button id="go">Play</button>
 <p class="err" id="lerr"></p>
-<p class="note" id="stat">Everyone gets the same word, except the imposter. Give one clue each, then vote.</p>
+<p class="note" id="stat"></p>
 </section>
 
-<section id="room" class="hide">
-<div class="top"><span>Room <b id="rc"></b></span><button class="alt" id="cp">Copy link</button></div>
+<section id="room" class="hide stack">
+<p class="code">Room <b id="rc"></b></p>
 <div class="deal" id="card" role="button" tabindex="0" aria-live="polite"><div id="cardIn"></div></div>
-<div class="row" style="margin-top:12px"><button id="dl">Deal</button><button class="alt" id="rv">Reveal</button></div>
-<div id="res" class="res hide" aria-live="polite"></div>
+<button id="dl">New word</button>
+<p class="note" id="pl"></p>
 <p class="err" id="rerr"></p>
-<p class="note hide" id="hostNote">You're the host. Keep this page open.</p>
-
-<h2>Players <span id="pc"></span></h2>
-<ul class="ppl" id="pl"></ul>
-
-<details>
-<summary>Settings</summary>
-<label for="rm">Category</label>
-<select id="rm"><option value="0">I choose</option><option value="1">Random and secret</option></select>
-<p class="note" id="rmn" style="text-align:left">Random hides the category from everyone until the reveal.</p>
-<div class="chips" id="cats" style="margin-top:10px"></div>
-<div class="row">
-<div><label for="ni">Imposters</label><select id="ni"><option value="1">1</option><option value="2">2</option></select></div>
-<div><label for="hn">Imposter sees category</label><select id="hn"><option value="0">No</option><option value="1">Yes</option></select></div>
-</div>
-</details>
-<button class="alt" id="lv" style="margin-top:22px">Leave room</button>
+<button class="link" id="lv">Leave</button>
 </section>
 </main>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -121,7 +107,7 @@ let cli=null,isHost=false,code=null,view=null,shown=false,timers=[];
 let S=null;const seen={};
 function needName(){const n=$("nm").value.trim();if(!n){$("lerr").textContent="Type your name first.";$("nm").focus();return null}store.set("imp_name",n);return n}
 function newCode(){const a="ABCDEFGHJKMNPQRSTUVWXYZ";let s="";for(let i=0;i<4;i++)s+=rnd(a);return s}
-function busyBtns(on){$("mk").disabled=on;$("jn").disabled=on}
+function busyBtns(on){$("go").disabled=on}
 const J=o=>JSON.stringify(o);
 const P=b=>{try{return JSON.parse(b.toString())}catch(e){return null}};
 /* connect to the first relay that answers; everyone tries them in the same order */
@@ -140,7 +126,7 @@ const name=needName();if(!name)return;if(!window.mqtt){$("lerr").textContent="St
 busyBtns(true);$("lerr").textContent="Creating room…";
 try{cli=await connect()}catch(e){busyBtns(false);$("lerr").textContent="Couldn't reach the game server. Check your internet and try again.";return}
 code=newCode();isHost=true;const B=BASE+code;
-S={round:0,cats:CATS.slice(),rand:0,imps:1,hint:0,used:[],players:[{id:myId,name}],impIds:[],roster:[],starter:null,revealed:false,cat:"",word:""};
+S={round:0,cats:CATS.slice(),rand:1,imps:1,hint:0,used:[],players:[{id:myId,name}],impIds:[],roster:[],starter:null,revealed:false,cat:"",word:""};
 cli.subscribe(B+"/in",{qos:1});
 cli.on("message",(t,m)=>{if(t===B+"/in"){const d=P(m);if(d)hostMsg(d)}});
 cli.on("connect",()=>{pub(B+"/live",{at:Date.now()},true);pushAll()});
@@ -169,7 +155,7 @@ else if(d.t==="kick"&&d.v!==myId){S.players=S.players.filter(x=>x.id!==d.v);pub(
 }
 function deal(){
 const ids=S.players.map(p=>p.id),n=S.imps;
-if(ids.length<n+2){S.err=`Need at least ${n+2} players for ${n} imposter${n>1?"s":""}. Waiting for friends to join.`;pushAll();S.err="";return}
+if(ids.length<n+2){S.err=`Need at least 3 players.`;pushAll();S.err="";return}
 let cat,word;
 if(S.rand){cat=rnd(CATS);let f=W[cat].filter(w=>!S.used.includes(w));if(!f.length)f=W[cat];word=rnd(f)}
 else{let pool=[];S.cats.forEach(c=>W[c].forEach(w=>pool.push([c,w])));let fresh=pool.filter(p=>!S.used.includes(p[1]));if(!fresh.length){S.used=[];fresh=pool}[cat,word]=rnd(fresh)}
@@ -211,47 +197,31 @@ if(cli){try{if(isHost&&code){pub(BASE+code+"/live",null,true);S.players.forEach(
 cli=null;code=null;view=null;isHost=false;S=null;
 $("room").classList.add("hide");$("lobby").classList.remove("hide");$("lerr").textContent="";busyBtns(false);
 }
-function enterRoom(){$("rc").textContent=code;$("lobby").classList.add("hide");$("room").classList.remove("hide");$("hostNote").classList.toggle("hide",!isHost);window.scrollTo(0,0)}
+function enterRoom(){$("rc").textContent=code;$("lobby").classList.add("hide");$("room").classList.remove("hide");window.scrollTo(0,0)}
 
-$("mk").onclick=()=>{$("lerr").textContent="";host()};
-$("jn").onclick=()=>{$("lerr").textContent="";join()};
-$("cd").addEventListener("keydown",e=>{if(e.key==="Enter")join()});
+const go=()=>{$("lerr").textContent="";if($("cd").value.trim())join();else host()};
+$("go").onclick=go;["nm","cd"].forEach(i=>$(i).addEventListener("keydown",e=>{if(e.key==="Enter")go()}));
 $("lv").onclick=leave;
 window.addEventListener("beforeunload",e=>{if(isHost&&code){e.preventDefault();e.returnValue=""}});
-$("cp").onclick=async()=>{const l=location.origin+location.pathname+"#"+code;try{await navigator.clipboard.writeText(l);$("cp").textContent="Copied"}catch(e){$("cp").textContent=code}setTimeout(()=>$("cp").textContent="Copy link",1800)};
 
 /* ---------- RENDER ---------- */
 function got(v){const prev=view&&view.round;view=v;if(v.round!==prev)shown=false;draw()}
 function nameOf(id){const p=view.players.find(p=>p.id===id);return p?p.name:"(left)"}
 function draw(){
 const v=view;if(!v)return;
-$("pc").textContent="· "+v.players.length;
-$("pl").innerHTML=v.players.map(p=>`<li class="${p.id===myId?"me":""} ${v.impIds.includes(p.id)?"out":""}"><span>${esc(p.name)}${p.id===v.players[0].id?' <small style="color:var(--mute)">host</small>':""}</span>${p.id===myId||p.id===v.players[0].id?"":`<button data-k="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">Remove</button>`}</li>`).join("");
-$("cats").innerHTML=CATS.map(c=>`<button data-c="${esc(c)}" aria-pressed="${v.cats.includes(c)}">${esc(c)} · ${W[c].length}</button>`).join("");
-$("ni").value=String(v.imps);$("hn").value=String(v.hint);$("rm").value=String(v.rand||0);$("cats").classList.toggle("off",!!v.rand);
+$("pl").textContent=v.players.map(p=>p.name+(p.id===myId?" (you)":"")).join(" · ");
 const ci=$("cardIn"),card=$("card");card.classList.remove("imp");const r=v.round;
-if(!r)ci.innerHTML=`<div class="w">Ready?</div><div class="hint">When everyone has joined, tap Deal.</div>`;
-else if(!v.inRound)ci.innerHTML=`<div class="w">Wait a sec</div><div class="hint">You joined mid-round. You'll be in the next deal.</div>`;
-else if(!shown)ci.innerHTML=`<div class="cat">Round ${r}</div><div class="w">Tap to see your card</div><div class="hint">Hide your screen from the others.</div>`;
-else if(v.imp){card.classList.add("imp");ci.innerHTML=`<div class="cat">Round ${r}</div><div class="w">You're the imposter</div><div class="hint">${v.cat?"Category: "+esc(v.cat)+". ":""}Blend in and guess the word. Tap to hide.</div>`}
-else ci.innerHTML=`<div class="cat">${v.cat?esc(v.cat)+" · ":"Secret category · "}round ${r}</div><div class="w">${esc(v.word)}</div><div class="hint">Tap to hide.</div>`;
-const res=$("res");
-if(r){res.classList.remove("hide");res.innerHTML=v.revealed?`<b>Imposter${v.impIds.length>1?"s":""}:</b> ${v.impIds.map(i=>esc(nameOf(i))).join(" & ")}<br><b>The word was:</b> ${esc(v.word)} <span class="note">(${esc(v.cat)})</span>`:`<b>${esc(nameOf(v.starter))}</b> gives the first clue. Then go clockwise.`}
-else res.classList.add("hide");
+if(!r)ci.innerHTML=`<div class="w">Waiting…</div><div class="hint">Tell friends the code. Tap New word when everyone's in.</div>`;
+else if(!v.inRound)ci.innerHTML=`<div class="w">Next round</div><div class="hint">You'll get a word on the next deal.</div>`;
+else if(!shown)ci.innerHTML=`<div class="w">Tap to see</div>`;
+else if(v.imp){card.classList.add("imp");ci.innerHTML=`<div class="w">Imposter</div><div class="hint">Tap to hide</div>`}
+else ci.innerHTML=`<div class="w">${esc(v.word)}</div><div class="hint">Tap to hide</div>`;
 $("rerr").textContent=v.err||"";
-$("rv").disabled=!r||v.revealed;$("rv").style.opacity=$("rv").disabled?.5:1;
 }
 const flip=()=>{if(view&&view.round&&view.inRound){shown=!shown;draw()}};
 $("card").onclick=flip;$("card").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();flip()}};
-$("cats").onclick=e=>{const b=e.target.closest("button[data-c]");if(!b||!view)return;const k=b.dataset.c;let c=view.cats.includes(k)?view.cats.filter(x=>x!==k):view.cats.concat(k);if(!c.length){$("rerr").textContent="Keep at least one category.";return}send({t:"cats",v:c})};
-$("ni").onchange=()=>send({t:"imps",v:+$("ni").value});
-$("hn").onchange=()=>send({t:"hint",v:+$("hn").value});
-$("rm").onchange=()=>send({t:"rand",v:+$("rm").value});
-$("pl").onclick=e=>{const b=e.target.closest("button[data-k]");if(b)send({t:"kick",v:b.dataset.k})};
 $("dl").onclick=()=>send({t:"deal"});
-$("rv").onclick=()=>send({t:"reveal"});
-const qc=(location.hash.match(/^#([A-Za-z]{4})$/)||[])[1];if(qc){$("cd").value=qc.toUpperCase();$("lerr").textContent="Invite for room "+qc.toUpperCase()+": type your name and tap Join."}
-
+const qc=(location.hash.match(/^#([A-Za-z]{4})$/)||[])[1];if(qc)$("cd").value=qc.toUpperCase();
 }
 </script>
 </body>
