@@ -3,170 +3,95 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>The Imposter: Moroccan edition</title>
-<meta name="description" content="A multiplayer party word game where everyone in a room gets the same secret Moroccan word except the imposter, who must bluff. Players create or join a room with a short code, then one tap deals new words to every phone. Words cover Moroccan footballers, singers, films, TV shows, memes, food, cities and daily life. Styled with zellige tile patterns in Majorelle blue, terracotta and saffron; similar to Spyfall or Undercover.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<title>The Imposter</title>
+<meta name="description" content="A party word game with Moroccan words. Everyone gets the same secret word except the imposter.">
+<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fbf5ea,#0e1033);--ink:light-dark(#1b1a33,#f6efe1);--blue:#2b34b8;--deep:light-dark(#1d2387,#161a5c);--terra:#c8553d;--sun:#f2b134;--card:light-dark(#fff,#1b1f63);--line:light-dark(#e6dccb,#2c3180);--mute:light-dark(#6a6377,#b8b3cf)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light dark;--bg:light-dark(#faf7f2,#121212);--ink:light-dark(#1c1c1c,#f2f2f2);--mute:light-dark(#777,#999);--line:light-dark(#e5e0d8,#2c2c2c);--box:light-dark(#fff,#1d1d1d);--red:#c8553d;--green:#1f7a52}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Reem Kufi",Rubik,sans-serif;line-height:1.05;margin:0}
-button,input,select{font:inherit;font-size:16px}
-button{cursor:pointer;min-height:44px;border-radius:12px;border:0;padding:10px 18px;font-weight:700}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
-input,select{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px;width:100%}
-.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif}
+main{max-width:440px;margin:0 auto;padding:28px 18px 48px}
+h1{font:700 34px/1.1 "Reem Kufi",Rubik,sans-serif;margin:0 0 4px;text-align:center}
+h1 span{color:var(--red)}
+.sub{text-align:center;color:var(--mute);margin:0 0 28px}
+input,select,button{font:inherit;font-size:16px;width:100%;min-height:50px;border-radius:12px}
+input,select{border:1.5px solid var(--line);background:var(--box);color:var(--ink);padding:0 14px}
+button{border:0;font-weight:700;cursor:pointer;background:var(--red);color:#fff}
+button.alt{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.stack{display:grid;gap:12px}
+.or{text-align:center;color:var(--mute);font-size:14px;margin:6px 0}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.err{color:var(--red);font-weight:500;min-height:1.5em;margin:10px 0 0;text-align:center}
+.note{color:var(--mute);font-size:14px;margin:8px 0 0;text-align:center}
 .hide{display:none!important}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+.top b{font:700 28px "Reem Kufi",Rubik;letter-spacing:.12em}
+.top button{width:auto;min-height:40px;padding:0 14px;font-size:14px}
+.deal{border-radius:18px;min-height:230px;display:grid;place-items:center;text-align:center;padding:24px;background:var(--green);color:#fff;cursor:pointer;user-select:none}
+.deal.imp{background:var(--red)}
+.deal>div{display:grid;gap:8px}
+.deal .cat{font-size:14px;opacity:.85}
+.deal .w{font:700 clamp(30px,9vw,42px)/1.1 "Reem Kufi",Rubik;overflow-wrap:anywhere}
+.deal .hint{font-size:14px;opacity:.85}
+.res{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--box);border:1.5px solid var(--line);text-align:center}
+h2{font-size:16px;margin:26px 0 8px;color:var(--mute);font-weight:500}
+.ppl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ppl li{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:12px;background:var(--box);border:1.5px solid var(--line)}
+.ppl li span{flex:1;overflow-wrap:anywhere}
+.ppl li.me span::after{content:" (you)";color:var(--mute)}
+.ppl li.out{border-color:var(--red)}
+.ppl button{width:auto;min-height:32px;padding:0 10px;font-size:13px;background:transparent;color:var(--mute);border:1px solid var(--line)}
+details{margin-top:22px;border-top:1.5px solid var(--line);padding-top:14px}
+summary{cursor:pointer;font-weight:500;padding:6px 0}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips.off{opacity:.4;pointer-events:none}
+.chips button{width:auto;min-height:38px;padding:0 12px;font-weight:500;font-size:14px;background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
+<main>
+<h1>The <span>Imposter</span></h1>
+<p class="sub">Moroccan edition</p>
 
-<style>
-header.top{background:var(--deep);color:#fff}
-header.top .wrap{display:flex;align-items:center;gap:12px;min-height:56px;flex-wrap:wrap}
-header.top b{font-family:"Reem Kufi";font-size:20px;flex:1}
-.hero{position:relative;background:var(--blue);color:#fff;overflow:hidden}
-.hero svg.pat{position:absolute;inset:0;width:100%;height:100%;opacity:.22}
-.hero .wrap{position:relative;padding-block:36px 40px;display:grid;gap:14px}
-.hero h1{font-size:clamp(38px,7vw,64px)}
-.hero h1 span{color:var(--sun)}
-.hero p{margin:0;max-width:60ch;font-size:17px;color:#e8e6ff}
-</style>
-<header class="top"><div class="wrap"><b>The Imposter</b></div></header>
-<section class="hero">
-<svg class="pat" aria-hidden="true"><defs><pattern id="z" width="80" height="80" patternUnits="userSpaceOnUse"><g fill="none" stroke="#f2b134" stroke-width="2"><path d="M40 6 50 30 74 40 50 50 40 74 30 50 6 40 30 30Z"/><path d="M40 18 56 24 62 40 56 56 40 62 24 56 18 40 24 24Z" stroke="#fff"/><circle cx="40" cy="40" r="6" fill="#c8553d" stroke="none"/><path d="M0 0 12 12M80 0 68 12M0 80 12 68M80 80 68 68"/></g></pattern></defs><rect width="100%" height="100%" fill="url(#z)"/></svg>
-<div class="wrap">
-<h1>The Imposter <span>· Maghribi edition</span></h1>
-<p>Everyone gets the same secret word except the imposter. Take turns saying one clue, then vote out who's bluffing. Over 260 words from Moroccan football, music, cinema, TV, memes, food and daily life.</p>
-</div>
-</section>
-
-<style>
-main{padding-block:28px 40px}
-.panel{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 10px 30px rgb(0 0 0 / .08)}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
-.panel h2{font-size:28px;margin-bottom:12px}
-label{display:block;font-weight:500;margin:10px 0 6px}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.row>*{flex:1 1 140px}
-.pri{background:var(--terra);color:#fff}
-.sec{background:var(--blue);color:#fff}
-.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
-.note{color:var(--mute);font-size:14px;margin:8px 0 0}
-.err{color:var(--terra);font-weight:700;min-height:1.4em;margin:8px 0 0}
-.status{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);margin-bottom:14px}
-.dot{width:10px;height:10px;border-radius:50%;background:var(--sun)}
-.dot.ok{background:#2fa36b}.dot.bad{background:var(--terra)}
-</style>
-<main class="wrap">
-<div class="status"><span class="dot" id="dot"></span><span id="stat">Loading…</span></div>
-
-<section id="lobby" class="grid2">
-<div class="panel">
-<h2>Play together</h2>
-<label for="nm">Your name</label>
-<input id="nm" maxlength="18" placeholder="e.g. Yassine" autocomplete="nickname">
-<div class="row" style="margin-top:16px"><button class="pri" id="mk">Create room</button></div>
-<label for="cd">Or join with a room code</label>
-<div class="row"><input id="cd" maxlength="5" placeholder="ABCD" style="text-transform:uppercase;letter-spacing:.2em"><button class="sec" id="jn">Join</button></div>
+<section id="lobby" class="stack">
+<input id="nm" maxlength="18" placeholder="Your name" autocomplete="nickname" aria-label="Your name">
+<button id="mk">Create room</button>
+<p class="or">or join a friend</p>
+<div class="row"><input id="cd" maxlength="4" placeholder="Code" aria-label="Room code" style="text-transform:uppercase;letter-spacing:.2em;text-align:center"><button class="alt" id="jn">Join</button></div>
 <p class="err" id="lerr"></p>
-<p class="note">No account or sign-in. One person creates a room and keeps the game open. Friends open the invite link (or type the 4-letter code) and tap Join. Works on Wi-Fi and mobile data.</p>
-</div>
-<div class="panel">
-<h2>How it works</h2>
-<ol style="margin:0;padding-inline-start:20px;display:grid;gap:8px">
-<li>Everyone opens the link and joins the same room.</li>
-<li>Anyone taps <b>Deal words</b>. Each phone shows a word, or <b>Imposter</b>.</li>
-<li>Go round the circle: everyone says one clue about the word.</li>
-<li>Discuss and vote. The imposter wins if they escape, or if they guess the word.</li>
-<li>Tap <b>Reveal</b> to show who it was, then deal again.</li>
-</ol>
-</div>
+<p class="note" id="stat">Everyone gets the same word, except the imposter. Give one clue each, then vote.</p>
 </section>
 
-<style>
-#room{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px}
-@media(max-width:760px){#room{grid-template-columns:minmax(0,1fr)}}
-.code{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-.code big{font-family:"Reem Kufi";font-size:44px;letter-spacing:.15em;color:var(--terra)}
-.deal{position:relative;border-radius:22px;min-height:280px;display:grid;place-items:center;text-align:center;padding:26px;color:#fff;background:var(--deep);overflow:hidden;cursor:pointer;user-select:none;border:4px solid var(--sun)}
-.deal svg{position:absolute;inset:0;width:100%;height:100%;opacity:.18;pointer-events:none}
-.deal>div{position:relative;display:grid;gap:10px}
-.deal .cat{font-size:15px;color:var(--sun);font-weight:700}
-.deal .w{font-family:"Reem Kufi";font-size:clamp(32px,7vw,52px);line-height:1.1;overflow-wrap:anywhere}
-.deal.imp{background:var(--terra)}
-.deal .hint{font-size:14px;color:#e8e6ff}
-.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-.acts button{flex:1 1 150px}
-.ppl{list-style:none;padding:0;margin:0;display:grid;gap:8px}
-.ppl li{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:light-dark(#f6efe1,#232873)}
-.ppl li span{flex:1;overflow-wrap:anywhere}
-.ppl li.me span::after{content:" (you)";color:var(--mute);font-size:14px}
-.ppl li.out{outline:3px solid var(--terra)}
-.ppl button{min-height:36px;padding:4px 10px;background:transparent;color:var(--mute);border:1px solid var(--line)}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips button{min-height:40px;padding:6px 12px;font-weight:500;background:transparent;color:var(--ink);border:2px solid var(--line)}
-.chips.off{opacity:.4;pointer-events:none}
-.chips button[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:#1b1a33}
-.res{margin-top:14px;padding:14px;border-radius:14px;background:light-dark(#fff3d6,#2a2f7a);border:2px solid var(--sun)}
-</style>
 <section id="room" class="hide">
-<div class="panel">
-<div class="code"><span>Room</span><big id="rc"></big><button class="ghost" id="cp" style="margin-inline-start:auto">Copy invite link</button></div>
-<div class="deal" id="card" role="button" tabindex="0" aria-live="polite">
-<svg aria-hidden="true"><rect width="100%" height="100%" fill="url(#z)"/></svg>
-<div id="cardIn"></div>
-</div>
-<div class="acts"><button class="pri" id="dl">Deal words</button><button class="sec" id="rv">Reveal imposter</button></div>
+<div class="top"><span>Room <b id="rc"></b></span><button class="alt" id="cp">Copy link</button></div>
+<div class="deal" id="card" role="button" tabindex="0" aria-live="polite"><div id="cardIn"></div></div>
+<div class="row" style="margin-top:12px"><button id="dl">Deal</button><button class="alt" id="rv">Reveal</button></div>
 <div id="res" class="res hide" aria-live="polite"></div>
 <p class="err" id="rerr"></p>
-<p class="note hide" id="hostNote">You're the host: keep this page open. If you close it, the room ends.</p>
-</div>
-<div class="panel">
-<h2>Players <span id="pc" style="color:var(--mute);font-size:20px"></span></h2>
+<p class="note hide" id="hostNote">You're the host. Keep this page open.</p>
+
+<h2>Players <span id="pc"></span></h2>
 <ul class="ppl" id="pl"></ul>
-<h3 style="font-size:20px;margin:20px 0 8px">Category</h3>
-<label for="rm" class="hide">Category mode</label><select id="rm"><option value="0">I pick the categories</option><option value="1">Surprise: random &amp; secret</option></select>
-<p class="note" id="rmn">Random picks a category each round and hides it from everyone until the reveal.</p>
-<div class="chips" id="cats" style="margin-top:12px"></div>
-<div class="row" style="margin-top:14px">
-<div><label for="ni">Imposters</label><select id="ni"><option value="1">1 imposter</option><option value="2">2 imposters</option></select></div>
-<div><label for="hn">Imposter hint</label><select id="hn"><option value="0">No hint</option><option value="1">Show category</option></select></div>
+
+<details>
+<summary>Settings</summary>
+<label for="rm">Category</label>
+<select id="rm"><option value="0">I choose</option><option value="1">Random and secret</option></select>
+<p class="note" id="rmn" style="text-align:left">Random hides the category from everyone until the reveal.</p>
+<div class="chips" id="cats" style="margin-top:10px"></div>
+<div class="row">
+<div><label for="ni">Imposters</label><select id="ni"><option value="1">1</option><option value="2">2</option></select></div>
+<div><label for="hn">Imposter sees category</label><select id="hn"><option value="0">No</option><option value="1">Yes</option></select></div>
 </div>
-<div class="row" style="margin-top:18px"><button class="ghost" id="lv">Leave room</button></div>
-</div>
+</details>
+<button class="alt" id="lv" style="margin-top:22px">Leave room</button>
 </section>
 </main>
-
-<style>
-.off{background:var(--terra);color:#fff;padding-block:34px}
-.off h2{font-size:32px}
-.off p{max-width:70ch;color:#fde9e2}
-.off .panel{background:var(--card);color:var(--ink);margin-top:16px}
-.off .g4{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px}
-#ores{margin-top:16px}
-</style>
-<section class="off">
-<div class="wrap">
-<h2>Bad connection? Use code mode</h2>
-<p>Works even if the phones can't connect to each other. Everyone types the same room word, number of players and round, plus their own seat number around the circle. Every phone then works out the same round on its own.</p>
-<div class="panel">
-<div class="g4">
-<div><label for="oc">Room word</label><input id="oc" placeholder="e.g. tajine7"></div>
-<div><label for="on">Players</label><input id="on" type="number" min="3" max="20" value="5" inputmode="numeric"></div>
-<div><label for="os">My seat</label><input id="os" type="number" min="1" max="20" value="1" inputmode="numeric"></div>
-<div><label for="oi">Imposters</label><select id="oi"><option>1</option><option>2</option></select></div>
-</div>
-<div class="row" style="margin-top:14px"><button class="ghost" id="op">◀ Round</button><b id="or" style="text-align:center;flex:0 0 auto">Round 1</b><button class="ghost" id="ox">Round ▶</button><button class="pri" id="og">Show my card</button></div>
-<div id="ores" class="deal hide" role="button" tabindex="0"><svg aria-hidden="true"><rect width="100%" height="100%" fill="url(#z)"/></svg><div id="oIn"></div></div>
-<p class="note">Seat 1 speaks first. After the vote, the imposter shows their phone, then everyone moves to the next round together.</p>
-</div>
-</div>
-</section>
-
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 {
@@ -189,8 +114,8 @@ const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const BASE="maghrib-imposter/v2/";
 const BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081/mqtt"];
-const setStat=(t,c)=>{$("stat").textContent=t;$("dot").className="dot "+(c||"")};
-setStat(window.mqtt?"Ready. No account needed.":"Couldn't load the game's connection library. Check your internet and reload.",window.mqtt?"ok":"bad");
+const setStat=(t,c)=>{$("stat").textContent=t;$("stat").className=c==="bad"?"err":"note"};
+if(!window.mqtt)setStat("Couldn't load the game. Check your internet and reload.","bad");
 
 let cli=null,isHost=false,code=null,view=null,shown=false,timers=[];
 let S=null;const seen={};
@@ -286,14 +211,14 @@ if(cli){try{if(isHost&&code){pub(BASE+code+"/live",null,true);S.players.forEach(
 cli=null;code=null;view=null;isHost=false;S=null;
 $("room").classList.add("hide");$("lobby").classList.remove("hide");$("lerr").textContent="";busyBtns(false);
 }
-function enterRoom(){$("rc").textContent=code;$("lobby").classList.add("hide");$("room").classList.remove("hide");$("hostNote").classList.toggle("hide",!isHost);window.scrollTo({top:$("room").offsetTop-80,behavior:"smooth"})}
+function enterRoom(){$("rc").textContent=code;$("lobby").classList.add("hide");$("room").classList.remove("hide");$("hostNote").classList.toggle("hide",!isHost);window.scrollTo(0,0)}
 
 $("mk").onclick=()=>{$("lerr").textContent="";host()};
 $("jn").onclick=()=>{$("lerr").textContent="";join()};
 $("cd").addEventListener("keydown",e=>{if(e.key==="Enter")join()});
 $("lv").onclick=leave;
 window.addEventListener("beforeunload",e=>{if(isHost&&code){e.preventDefault();e.returnValue=""}});
-$("cp").onclick=async()=>{const l=location.origin+location.pathname+"#"+code;try{await navigator.clipboard.writeText(l);$("cp").textContent="Link copied"}catch(e){$("cp").textContent=code}setTimeout(()=>$("cp").textContent="Copy invite link",1800)};
+$("cp").onclick=async()=>{const l=location.origin+location.pathname+"#"+code;try{await navigator.clipboard.writeText(l);$("cp").textContent="Copied"}catch(e){$("cp").textContent=code}setTimeout(()=>$("cp").textContent="Copy link",1800)};
 
 /* ---------- RENDER ---------- */
 function got(v){const prev=view&&view.round;view=v;if(v.round!==prev)shown=false;draw()}
@@ -305,7 +230,7 @@ $("pl").innerHTML=v.players.map(p=>`<li class="${p.id===myId?"me":""} ${v.impIds
 $("cats").innerHTML=CATS.map(c=>`<button data-c="${esc(c)}" aria-pressed="${v.cats.includes(c)}">${esc(c)} · ${W[c].length}</button>`).join("");
 $("ni").value=String(v.imps);$("hn").value=String(v.hint);$("rm").value=String(v.rand||0);$("cats").classList.toggle("off",!!v.rand);
 const ci=$("cardIn"),card=$("card");card.classList.remove("imp");const r=v.round;
-if(!r)ci.innerHTML=`<div class="w">Ready?</div><div class="hint">When everyone has joined, tap Deal words.</div>`;
+if(!r)ci.innerHTML=`<div class="w">Ready?</div><div class="hint">When everyone has joined, tap Deal.</div>`;
 else if(!v.inRound)ci.innerHTML=`<div class="w">Wait a sec</div><div class="hint">You joined mid-round. You'll be in the next deal.</div>`;
 else if(!shown)ci.innerHTML=`<div class="cat">Round ${r}</div><div class="w">Tap to see your card</div><div class="hint">Hide your screen from the others.</div>`;
 else if(v.imp){card.classList.add("imp");ci.innerHTML=`<div class="cat">Round ${r}</div><div class="w">You're the imposter</div><div class="hint">${v.cat?"Category: "+esc(v.cat)+". ":""}Blend in and guess the word. Tap to hide.</div>`}
@@ -327,29 +252,6 @@ $("dl").onclick=()=>send({t:"deal"});
 $("rv").onclick=()=>send({t:"reveal"});
 const qc=(location.hash.match(/^#([A-Za-z]{4})$/)||[])[1];if(qc){$("cd").value=qc.toUpperCase();$("lerr").textContent="Invite for room "+qc.toUpperCase()+": type your name and tap Join."}
 
-/* code mode: same inputs on every phone give the same round */
-let ornd=1;
-function h(s){let a=0x9e3779b9;for(let i=0;i<s.length;i++){a=Math.imul(a^s.charCodeAt(i),2654435761);a^=a>>>15}return a>>>0}
-function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const all=[];CATS.forEach(c=>W[c].forEach(w=>all.push([c,w])));
-let oshow=false;
-function odraw(){
-$("or").textContent="Round "+ornd;const box=$("ores"),ins=$("oIn");
-const c=$("oc").value.trim().toLowerCase(),n=Math.max(3,Math.min(20,+$("on").value||0)),s=+$("os").value||0,k=+$("oi").value;
-if(!oshow){box.classList.add("hide");return}
-box.classList.remove("hide","imp");
-if(!c){ins.innerHTML=`<div class="w">Type a room word</div>`;return}
-if(s<1||s>n){ins.innerHTML=`<div class="w">Seat must be 1 to ${n}</div>`;return}
-const r=rng(h(c+"|"+n+"|"+k+"|"+ornd));const [cat,word]=all[Math.floor(r()*all.length)];
-const seats=[];for(let i=1;i<=n;i++)seats.push(i);for(let i=n-1;i>0;i--){const j=Math.floor(r()*(i+1));[seats[i],seats[j]]=[seats[j],seats[i]]}
-if(seats.slice(0,k).includes(s)){box.classList.add("imp");ins.innerHTML=`<div class="cat">Round ${ornd} · seat ${s}</div><div class="w">You're the imposter</div><div class="hint">Tap to hide.</div>`}
-else ins.innerHTML=`<div class="cat">${esc(cat)} · round ${ornd} · seat ${s}</div><div class="w">${esc(word)}</div><div class="hint">Tap to hide.</div>`;
-}
-$("og").onclick=()=>{oshow=true;odraw()};
-$("ores").onclick=()=>{oshow=false;odraw()};
-$("op").onclick=()=>{if(ornd>1)ornd--;oshow=false;odraw()};
-$("ox").onclick=()=>{ornd++;oshow=false;odraw()};
-["oc","on","os","oi"].forEach(i=>$(i).addEventListener("input",()=>{oshow=false;odraw()}));
 }
 </script>
 </body>
